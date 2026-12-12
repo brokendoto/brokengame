@@ -412,6 +412,8 @@ android/             проект Android: Activity на Java, манифест,
 - [x] Новые модельки героев и врагов (чиби, анимация шагов, свои костюмы)
 - [x] Steamworks: достижения Steam, имя и статус игрока, сборки Windows и Linux/Steam Deck,
   скрипты SteamPipe, картинки и тексты для магазина ([docs/STEAM.md](docs/STEAM.md))
+- [x] Сборки для itch.io: браузер, Windows, macOS, Linux, обложка и текст страницы
+  (`scripts/build-itch.sh`, [docs/ITCH.md](docs/ITCH.md))
 - [ ] Онлайн-таблицы рекордов Steam (нужна поддержка leaderboards в go-steamworks)
 - [ ] Публикация: Google Play (подпись релиза), App Store, веб-версия на GitHub Pages
 

@@ -3,7 +3,8 @@
 //
 //	go run ./cmd/storeart            # результат в steam/art/
 //
-// Размеры — по требованиям Steamworks (Store Assets / Library Assets).
+// Размеры — по требованиям Steamworks (Store Assets / Library Assets);
+// itch_cover.png — обложка для страницы на itch.io.
 package main
 
 import (
@@ -48,6 +49,8 @@ var assets = []asset{
 	{"library_header.png", 920, 430, true, true, 0.24},
 	{"library_hero.png", 3840, 1240, false, false, 0},
 	{"page_background.png", 1438, 810, false, false, 0},
+	// Обложка для itch.io (Cover image, рекомендуемый размер 630×500).
+	{"itch_cover.png", 630, 500, true, true, 0.17},
 }
 
 func main() {
