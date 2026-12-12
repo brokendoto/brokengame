@@ -14,10 +14,19 @@ import (
 
 // applySettings переносит настройки профиля в звук, эффекты и управление.
 func (a *App) applySettings() {
-	a.Sound.Volume = float64(a.Prof.Volume) / 100
+	a.Sound.Volume = loudness(a.Prof.Volume)
 	screenShake = a.Prof.Shake
 	heroSkin = a.Prof.Skin
 	setLayouts(controls.FromMap(a.Prof.Keys, keyValid))
+}
+
+// loudness переводит проценты из настроек в множитель амплитуды.
+// Слух воспринимает громкость логарифмически, поэтому линейные 80% → 50%
+// звучали почти одинаково. Квадрат даёт ровный шаг на слух: 50% — это
+// примерно −12 дБ, 10% — −40 дБ, 0% — тишина.
+func loudness(pct int) float64 {
+	v := float64(min(100, max(0, pct))) / 100
+	return v * v
 }
 
 // --- Настройки -------------------------------------------------------------------
@@ -116,39 +125,60 @@ func (s *settingsScene) Update(a *App) {
 		if s.nav.dir(navRight) {
 			d = 10
 		}
-		if d != 0 && it == siVolume {
-			s.setVolume(a, a.Prof.Volume+d)
-		} else if d != 0 {
-			s.setMusic(a, a.Prof.Music+d)
+		if d != 0 {
+			s.step(a, it, d)
 		}
 	}
 	if backPressed() {
 		a.Goto(newMenuScene())
 		return
 	}
+	// Колёсико мыши над строкой громкости тоже меняет её.
+	if _, wy := ebiten.Wheel(); wy != 0 {
+		if id, ok := s.hits.hover(); ok {
+			d := 10
+			if wy < 0 {
+				d = -10
+			}
+			s.step(a, s.items[id], d)
+		}
+	}
 	activate := okPressed()
+	tapX := -1.0
 	if id, ok := s.hits.tapped(a); ok {
 		s.sel, activate = id, true
 		it = s.items[id]
+		tapX = a.Pointer.tapX
 	}
 	if !activate {
 		return
 	}
+	if it == siVolume || it == siMusic {
+		// Клик или тап по левой половине строки («‹») убавляет громкость,
+		// по правой («›») — прибавляет. Раньше любой клик только прибавлял
+		// (по кругу через 100 → 0), и мышкой громкость было не уменьшить.
+		// Enter по-прежнему идёт по кругу.
+		if tapX >= 0 {
+			d := 10
+			if tapX < ScreenW/2 {
+				d = -10
+			}
+			s.step(a, it, d)
+			return
+		}
+		cur := a.Prof.Volume
+		if it == siMusic {
+			cur = a.Prof.Music
+		}
+		if cur >= 100 {
+			s.step(a, it, -100)
+		} else {
+			s.step(a, it, 10)
+		}
+		return
+	}
 	a.Sound.Play(sfx.Select)
 	switch it {
-	case siVolume:
-		// По нажатию громкость идёт по кругу: 0, 10, … 100.
-		v := a.Prof.Volume + 10
-		if v > 100 {
-			v = 0
-		}
-		s.setVolume(a, v)
-	case siMusic:
-		v := a.Prof.Music + 10
-		if v > 100 {
-			v = 0
-		}
-		s.setMusic(a, v)
 	case siSound:
 		a.SetMuted(!a.Sound.Muted)
 	case siShake:
@@ -181,6 +211,16 @@ func (s *settingsScene) Update(a *App) {
 		a.Toast("Клавиши сброшены")
 	case siBack:
 		a.Goto(newMenuScene())
+	}
+}
+
+// step меняет громкость (или музыку) на d процентов.
+func (s *settingsScene) step(a *App, it setItem, d int) {
+	switch it {
+	case siVolume:
+		s.setVolume(a, a.Prof.Volume+d)
+	case siMusic:
+		s.setMusic(a, a.Prof.Music+d)
 	}
 }
 
@@ -222,9 +262,9 @@ func (s *settingsScene) Draw(a *App, dst *ebiten.Image) {
 		drawText(dst, s.label(a, it), 24, sel, ScreenW/2, y, Center, c)
 	}
 	if a.Pointer.touchMode {
-		keyHint(dst, "Нажми на пункт, чтобы изменить")
+		keyHint(dst, "Нажми на пункт, чтобы изменить   ·   громкость: ‹ слева тише, справа громче ›")
 	} else {
-		keyHint(dst, "↑↓ — выбор   ·   Enter — изменить   ·   ←→ — громкость   ·   Esc — назад")
+		keyHint(dst, "↑↓ — выбор   ·   Enter — изменить   ·   ←→, колёсико или клик по ‹ › — громкость   ·   Esc — назад")
 	}
 }
 

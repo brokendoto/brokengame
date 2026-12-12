@@ -139,7 +139,7 @@ func (a *App) Update() error {
 	if a.next != nil {
 		cur = a.next
 	}
-	vol := a.Sound.Volume * float64(a.Prof.Music) / 100
+	vol := a.Sound.Volume * loudness(a.Prof.Music)
 	if a.Sound.Muted {
 		vol = 0
 	}
